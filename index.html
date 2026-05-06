@@ -6,23 +6,25 @@
 <title>もったいないダンジョン | Mottainai Dungeon</title>
 <meta name="description" content="「もったいない」が冒険者を破滅させる。サンクコストの罠を体験するローグライクRPG。">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 @keyframes flicker{0%,100%{opacity:1}50%{opacity:.85}}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-@keyframes goldRain{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(60px) rotate(360deg);opacity:0}}
 @keyframes hpDrain{from{background:#ff4444}to{background:#ff4444}}
 @keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 @keyframes slideUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
 @keyframes monsterEntry{from{opacity:0;transform:scale(2) rotate(10deg)}to{opacity:1;transform:scale(1) rotate(0deg)}}
 @keyframes dmgFloat{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(1.5)}}
 @keyframes goldFloat{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}
-@keyframes deathFade{from{opacity:1;filter:saturate(1)}to{opacity:.6;filter:saturate(0)}}
 @keyframes torchGlow{0%,100%{text-shadow:0 0 20px #ff6600,0 0 40px #ff4400}50%{text-shadow:0 0 30px #ff8800,0 0 60px #ff6600}}
+@keyframes tileReveal{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes playerBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes stepFlash{0%{background:#ffd700}100%{background:transparent}}
+@keyframes whisperPop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
 
-html,body{width:100%;height:100%;overflow:hidden}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{
   font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;
   background:#0d0015;
@@ -30,6 +32,7 @@ body{
   display:flex;justify-content:center;align-items:center;
   min-height:100dvh;
   overflow:hidden;
+  touch-action:none;
 }
 #game{
   width:100%;max-width:480px;height:100dvh;
@@ -38,10 +41,10 @@ body{
 }
 .screen{
   position:absolute;inset:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:24px 20px;
+  display:flex;flex-direction:column;align-items:center;
+  padding:16px 16px;
   opacity:0;pointer-events:none;
-  transition:opacity .4s ease;
+  transition:opacity .35s ease;
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
 }
@@ -50,51 +53,27 @@ body{
 
 h1{font-size:28px;text-align:center;line-height:1.4}
 h2{font-size:22px;text-align:center;margin-bottom:12px}
-h3{font-size:18px;margin-bottom:8px}
+h3{font-size:17px;margin-bottom:8px}
 
 .torch{animation:torchGlow 3s ease-in-out infinite}
-.monster-emoji{font-size:80px;animation:float 2s ease-in-out infinite;display:block;text-align:center;margin:12px 0;filter:drop-shadow(0 0 20px rgba(255,100,0,.4))}
-.monster-emoji.enter{animation:monsterEntry .6s ease both}
 
-.hp-bar-outer{
-  width:100%;max-width:300px;height:22px;
-  background:#1a0a1a;border:2px solid #442255;border-radius:12px;
-  overflow:hidden;position:relative;margin:6px auto;
+/* ========= TITLE SCREEN ========= */
+#title-screen{justify-content:center}
+#title-screen .subtitle{font-size:14px;color:#8866aa;margin:8px 0 18px}
+#title-screen .intro{font-size:13px;color:#aa99cc;text-align:center;line-height:1.8;margin-bottom:18px;max-width:320px}
+#title-screen .intro strong{color:#ffd700}
+#title-screen .controls-hint{
+  font-size:11px;color:#776699;margin:8px 0 16px;
+  background:rgba(60,40,100,.2);border:1px solid rgba(120,80,180,.2);
+  border-radius:8px;padding:8px 12px;line-height:1.6;
 }
-.hp-bar-inner{
-  height:100%;border-radius:10px;
-  transition:width .6s ease,background .3s ease;
-}
-.hp-bar-inner.healthy{background:linear-gradient(90deg,#44cc44,#66ee66)}
-.hp-bar-inner.warning{background:linear-gradient(90deg,#ccaa00,#eedd00)}
-.hp-bar-inner.danger{background:linear-gradient(90deg,#cc2222,#ff4444);animation:heartbeat .8s ease-in-out infinite}
-.hp-text{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:12px;font-weight:bold;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);
-}
-
-.gold-display{font-size:20px;color:#ffd700;font-weight:bold;text-shadow:0 0 10px rgba(255,215,0,.4);margin:4px 0}
-.floor-label{font-size:14px;color:#aa88cc;margin-bottom:4px}
-
-.stats-row{display:flex;gap:20px;justify-content:center;align-items:center;margin:10px 0;flex-wrap:wrap}
-
-.whisper{
-  background:rgba(100,60,150,.15);border:1px solid rgba(150,100,200,.25);
-  border-radius:12px;padding:12px 16px;margin:14px 0;
-  font-size:13px;color:#ccaaff;text-align:center;
-  font-style:italic;line-height:1.6;
-  animation:fadeIn .8s ease .3s both;
-}
-.whisper::before{content:'🕯️ '}
-.whisper::after{content:' 🕯️'}
 
 .btn{
-  border:none;border-radius:12px;padding:16px 32px;
-  font-size:17px;font-weight:bold;cursor:pointer;
-  transition:all .15s ease;
+  border:none;border-radius:12px;padding:14px 28px;
+  font-size:16px;font-weight:bold;cursor:pointer;
+  transition:transform .12s ease,box-shadow .15s ease,background .15s ease;
   font-family:inherit;
   min-width:140px;
-  -webkit-tap-highlight-color:transparent;
 }
 .btn:active{transform:scale(.95)}
 
@@ -103,122 +82,317 @@ h3{font-size:18px;margin-bottom:8px}
   color:#2a1500;
   box-shadow:0 0 20px rgba(255,215,0,.4),0 4px 12px rgba(0,0,0,.3);
   animation:pulse 2s ease-in-out infinite;
-  font-size:18px;
-  padding:18px 36px;
 }
-.btn-advance:hover{box-shadow:0 0 30px rgba(255,215,0,.6),0 4px 16px rgba(0,0,0,.4)}
-
-.btn-retreat{
-  background:#333;color:#888;
-  font-size:13px;padding:10px 20px;
-  border:1px solid #444;
-  min-width:auto;
-  animation:none;
-}
-.btn-retreat:hover{background:#3a3a3a;color:#999}
-.btn-retreat.floor-late{font-size:12px;padding:8px 16px;opacity:.7}
 
 .btn-primary{
   background:linear-gradient(135deg,#8855cc,#6633aa);
   color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3);
 }
 .btn-primary:hover{background:linear-gradient(135deg,#9966dd,#7744bb)}
+.btn-ghost{background:transparent;color:#aa88cc;border:1px solid #aa88cc;padding:10px 20px}
+.btn-danger{background:linear-gradient(135deg,#cc4444,#aa2222);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn-heal{background:linear-gradient(135deg,#44aa88,#228866);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn-flee{background:#444;color:#ccc;border:1px solid #555}
 
-.btn-ghost{background:transparent;color:#aa88cc;border:1px solid #aa88cc;padding:12px 24px}
-.btn-ghost:hover{background:rgba(170,136,204,.1)}
+/* ========= DUNGEON SCREEN (movement) ========= */
+#dungeon-screen{justify-content:flex-start;padding:8px 8px 6px}
 
-.btn-row{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:16px;width:100%}
+.hud{
+  width:100%;max-width:360px;
+  background:rgba(40,20,70,.55);
+  border:1px solid rgba(120,80,180,.3);
+  border-radius:10px;
+  padding:8px 10px;
+  font-size:12px;
+  margin-bottom:6px;
+}
+.hud-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0}
+.hud-label{color:#aa88cc;font-size:11px}
+.hud-floor{color:#ffd700;font-weight:bold;font-size:13px}
+.hud-bar-outer{
+  flex:1;height:14px;
+  background:#1a0a1a;border:1px solid #442255;border-radius:8px;
+  overflow:hidden;position:relative;
+  min-width:80px;
+}
+.hud-bar-inner{
+  height:100%;border-radius:6px;
+  transition:width .4s ease,background .3s ease;
+}
+.hud-bar-inner.healthy{background:linear-gradient(90deg,#44cc44,#66ee66)}
+.hud-bar-inner.warning{background:linear-gradient(90deg,#ccaa00,#eedd00)}
+.hud-bar-inner.danger{background:linear-gradient(90deg,#cc2222,#ff4444);animation:heartbeat .8s ease-in-out infinite}
+.hud-bar-text{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:bold;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.8);
+}
+.hud-stats{display:flex;gap:10px;justify-content:space-around;font-size:11px;color:#ccbbee;margin-top:3px}
+.hud-stats span{display:inline-flex;align-items:center;gap:2px}
+.hud-stats b{color:#ffd700;margin-left:2px}
 
-.danger-meter{display:flex;gap:3px;justify-content:center;margin:6px 0}
-.danger-star{font-size:18px}
-.danger-star.active{color:#ff4444;text-shadow:0 0 6px rgba(255,68,68,.5)}
-.danger-star.inactive{color:#332244}
+/* Map grid */
+.map-wrap{
+  width:100%;max-width:360px;
+  aspect-ratio:1/1;
+  background:#0a0010;
+  border:2px solid #442266;
+  border-radius:10px;
+  padding:4px;
+  position:relative;
+  box-shadow:0 0 30px rgba(80,40,140,.3) inset;
+}
+.map-grid{
+  width:100%;height:100%;
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+  gap:1px;
+}
+.tile{
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  border-radius:3px;
+  transition:background .2s,transform .15s;
+  position:relative;
+  user-select:none;
+}
+.tile.unseen{background:#040208}
+.tile.dim{filter:brightness(.45) saturate(.6)}
+.tile.floor{background:#1a0a30;box-shadow:0 0 0 1px rgba(80,40,140,.15) inset}
+.tile.wall{
+  background:#5a3a85;
+  background-image:linear-gradient(135deg,#7a55a5 0%,#3a1f60 100%);
+  box-shadow:0 0 0 1px rgba(180,120,220,.35) inset, 0 1px 2px rgba(0,0,0,.5) inset;
+}
+.tile.stairs-down{background:radial-gradient(circle,#cc8844,#3a1a30);box-shadow:0 0 12px rgba(255,180,80,.7) inset;animation:pulse 1.6s ease-in-out infinite}
+.tile.stairs-up{background:radial-gradient(circle,#446688,#1a1a30)}
+.tile.treasure{background:radial-gradient(circle,#ffd700 0%,#aa6600 60%,#1a0a30 100%);box-shadow:0 0 16px rgba(255,215,0,.9) inset;animation:pulse 1.4s ease-in-out infinite}
+.tile.chest{background:#2a1a10}
+.tile.monster{background:#3a1010}
+.tile.player{
+  background:radial-gradient(circle,#ffaa00,#2a1500 70%);
+  z-index:2;
+}
+.tile.player .tile-glyph{animation:playerBob .9s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffaa00)}
+.tile.flash{animation:stepFlash .4s ease}
+.tile-glyph{display:block;line-height:1}
+.tile.reveal .tile-glyph{animation:tileReveal .3s ease both}
 
+.msg-log{
+  width:100%;max-width:360px;
+  min-height:42px;
+  background:rgba(30,15,55,.5);
+  border:1px solid rgba(100,60,160,.25);
+  border-radius:8px;
+  padding:6px 10px;
+  font-size:12px;
+  line-height:1.5;
+  color:#ccbbee;
+  margin-top:6px;
+  text-align:center;
+}
+.msg-log .whisper-msg{color:#ddaaff;font-style:italic}
+.msg-log .danger-msg{color:#ff8888}
+.msg-log .gold-msg{color:#ffd700}
+.msg-log .heal-msg{color:#88ee99}
+
+/* Controls */
+.controls{
+  width:100%;max-width:360px;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-top:6px;
+  gap:8px;
+}
+.dpad{
+  display:grid;
+  grid-template-columns:repeat(3,52px);
+  grid-template-rows:repeat(3,52px);
+  gap:4px;
+}
+.dpad-btn{
+  background:linear-gradient(135deg,#5a3580,#3a1a55);
+  border:1px solid #7755aa;
+  color:#fff;
+  font-size:22px;font-weight:bold;
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.15);
+  transition:transform .08s,background .15s;
+}
+.dpad-btn:active{transform:scale(.92);background:linear-gradient(135deg,#7755aa,#5a3580)}
+.dpad-btn.empty{visibility:hidden}
+.dpad-btn[data-dir=up]{grid-column:2;grid-row:1}
+.dpad-btn[data-dir=left]{grid-column:1;grid-row:2}
+.dpad-btn[data-dir=wait]{grid-column:2;grid-row:2;background:linear-gradient(135deg,#444,#222);border-color:#555;font-size:12px}
+.dpad-btn[data-dir=right]{grid-column:3;grid-row:2}
+.dpad-btn[data-dir=down]{grid-column:2;grid-row:3}
+
+.action-col{
+  display:flex;flex-direction:column;gap:6px;
+  flex:1;align-items:stretch;
+}
+.action-btn{
+  background:linear-gradient(135deg,#664488,#442266);
+  color:#fff;
+  border:1px solid #886699;
+  border-radius:8px;
+  padding:8px 8px;
+  font-size:12px;font-weight:bold;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  font-family:inherit;
+  transition:transform .08s,background .15s;
+  white-space:nowrap;
+  min-height:38px;
+}
+.action-btn:active{transform:scale(.96)}
+.action-btn.retreat-btn{background:linear-gradient(135deg,#444,#222);border-color:#555;color:#aaa;font-size:11px}
+.action-btn.heal-btn{background:linear-gradient(135deg,#226655,#114433);border-color:#338866}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Damage popups */
 .dmg-popup{
-  position:absolute;font-size:28px;font-weight:bold;color:#ff4444;
+  position:absolute;font-size:22px;font-weight:bold;color:#ff4444;
   pointer-events:none;animation:dmgFloat 1s ease both;
-  text-shadow:0 0 10px rgba(255,0,0,.5);z-index:10;
+  text-shadow:0 0 10px rgba(255,0,0,.5);z-index:30;
 }
 .gold-popup{
-  position:absolute;font-size:24px;font-weight:bold;color:#ffd700;
-  pointer-events:none;animation:goldFloat 1s ease .4s both;
-  text-shadow:0 0 10px rgba(255,215,0,.5);z-index:10;
+  position:absolute;font-size:18px;font-weight:bold;color:#ffd700;
+  pointer-events:none;animation:goldFloat 1s ease .2s both;
+  text-shadow:0 0 10px rgba(255,215,0,.5);z-index:30;
 }
 
-.screen.shaking{animation:shake .4s ease}
+/* ========= COMBAT SCREEN ========= */
+#combat-screen{justify-content:center;padding:20px 16px}
+.combat-header{font-size:13px;color:#aa88cc;margin-bottom:6px}
+.combat-monster{font-size:80px;margin:8px 0;animation:float 2s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,80,40,.5))}
+.combat-monster.enter{animation:monsterEntry .5s ease both}
+.combat-monster.dying{filter:saturate(0) brightness(.5);transition:filter .8s}
+.combat-name{font-size:18px;color:#ffaa88;font-weight:bold;margin-bottom:6px;text-align:center}
+.combat-hp-row{
+  width:100%;max-width:300px;margin:6px auto;
+}
+.combat-hp-row .label{font-size:11px;color:#aa88cc;margin-bottom:3px}
+.combat-hp-bar{
+  width:100%;height:18px;
+  background:#1a0a1a;border:1px solid #442255;border-radius:9px;
+  overflow:hidden;position:relative;
+}
+.combat-hp-bar > div{height:100%;border-radius:7px;transition:width .5s ease,background .3s}
+.combat-hp-bar .txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;text-shadow:0 1px 1px rgba(0,0,0,.8)}
+.combat-monster-hp > div{background:linear-gradient(90deg,#cc2222,#ff4444)}
+.combat-player-hp > div.healthy{background:linear-gradient(90deg,#44cc44,#66ee66)}
+.combat-player-hp > div.warning{background:linear-gradient(90deg,#ccaa00,#eedd00)}
+.combat-player-hp > div.danger{background:linear-gradient(90deg,#cc2222,#ff4444);animation:heartbeat .8s infinite}
 
-#title-screen .subtitle{font-size:14px;color:#8866aa;margin:8px 0 24px}
-#title-screen .intro{font-size:14px;color:#aa99cc;text-align:center;line-height:1.8;margin-bottom:24px;max-width:320px}
-#title-screen .intro strong{color:#ffd700}
+.combat-msg{font-size:14px;text-align:center;line-height:1.7;margin:14px 0;min-height:48px;color:#ddccff}
+.combat-msg .hit{color:#ff8888}
+.combat-msg .crit{color:#ffaa44;font-weight:bold;text-shadow:0 0 8px #ff8800}
+.combat-msg .miss{color:#88aaee}
 
-.floor-info{text-align:center;width:100%;max-width:360px}
-.floor-info .floor-name{font-size:20px;font-weight:bold;margin:4px 0;color:#ddccff}
-.floor-info .floor-desc{font-size:13px;color:#8877aa;margin-bottom:8px}
-.floor-info .reward-display{font-size:18px;color:#ffd700;margin:8px 0}
-.floor-info .dmg-range{font-size:14px;color:#ff8888;margin:4px 0}
+.combat-actions{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;width:100%;max-width:300px;margin-top:10px;
+}
+.combat-actions .btn{padding:12px 8px;min-width:0;font-size:14px}
 
-.battle-text{font-size:16px;text-align:center;line-height:2;margin:16px 0}
+#combat-screen.shaking{animation:shake .35s ease}
+
+/* ========= DEATH / CASHOUT / ANALYSIS — keep aesthetic ========= */
+#death-screen,#cashout-screen{justify-content:center}
+.score-display{font-size:44px;color:#ffd700;font-weight:bold;text-shadow:0 0 20px rgba(255,215,0,.4);margin:8px 0}
+.score-lost{font-size:44px;color:#ff4444;font-weight:bold;text-shadow:0 0 20px rgba(255,0,0,.3);margin:8px 0}
+.divider{width:60px;height:2px;background:linear-gradient(90deg,transparent,#664488,transparent);margin:14px auto}
 
 .analysis-section{
   width:100%;max-width:380px;text-align:left;
-  margin:16px 0;padding:16px;
+  margin:12px 0;padding:14px;
   background:rgba(50,30,80,.3);border-radius:12px;
   border:1px solid rgba(100,60,160,.2);
   animation:slideUp .5s ease both;
 }
 .analysis-section h3{color:#ddbbff;margin-bottom:10px;text-align:center}
 .trick-item{
-  margin:10px 0;padding:10px 12px;
+  margin:8px 0;padding:9px 11px;
   background:rgba(80,40,120,.2);border-radius:8px;
   border-left:3px solid #ff6644;
-  font-size:13px;line-height:1.6;
+  font-size:12px;line-height:1.6;
 }
-.trick-item .trick-name{color:#ffaa66;font-weight:bold;font-size:14px}
-.trick-item .trick-used{color:#cc99ff;font-style:italic;margin:4px 0}
+.trick-item .trick-name{color:#ffaa66;font-weight:bold;font-size:13px}
+.trick-item .trick-used{color:#cc99ff;font-style:italic;margin:3px 0}
 .trick-item .trick-explain{color:#aa99bb}
 
-.journey-map{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:12px 0}
+.journey-map{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;margin:10px 0}
 .journey-node{
-  width:36px;height:36px;border-radius:50%;
+  width:32px;height:32px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  font-size:14px;font-weight:bold;
+  font-size:13px;font-weight:bold;
   border:2px solid #442266;
 }
 .journey-node.cleared{background:#2a4a2a;border-color:#44aa44;color:#88ff88}
 .journey-node.death{background:#4a2a2a;border-color:#aa4444;color:#ff8888}
 .journey-node.skipped{background:#1a1a2a;border-color:#333;color:#555}
 .journey-node.cashout{background:#3a3a1a;border-color:#aaaa44;color:#ffff88}
-.journey-arrow{color:#444;font-size:12px}
+.journey-arrow{color:#444;font-size:11px}
 
 .insight-box{
   background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.2);
-  border-radius:12px;padding:16px;margin:12px 0;
-  text-align:center;line-height:1.8;font-size:14px;
+  border-radius:12px;padding:14px;margin:10px 0;max-width:380px;width:100%;
+  text-align:center;line-height:1.7;font-size:13px;
 }
-.insight-box .insight-title{font-size:16px;color:#ffd700;font-weight:bold;margin-bottom:8px}
-.real-examples{list-style:none;text-align:left;padding:0;margin:10px 0}
-.real-examples li{padding:6px 0;font-size:13px;color:#bbaadd;border-bottom:1px solid rgba(100,60,160,.15)}
+.insight-box .insight-title{font-size:15px;color:#ffd700;font-weight:bold;margin-bottom:6px}
+.real-examples{list-style:none;text-align:left;padding:0;margin:8px 0}
+.real-examples li{padding:5px 0;font-size:12px;color:#bbaadd;border-bottom:1px solid rgba(100,60,160,.15)}
 .real-examples li::before{content:'• ';color:#ff8866}
 
-.score-display{font-size:48px;color:#ffd700;font-weight:bold;text-shadow:0 0 20px rgba(255,215,0,.4);margin:8px 0}
-.score-lost{font-size:48px;color:#ff4444;font-weight:bold;text-shadow:0 0 20px rgba(255,0,0,.3);margin:8px 0}
-
-.graveyard{margin:16px 0;text-align:center}
-.tombstone{
-  display:inline-block;padding:6px 10px;margin:3px;
-  background:rgba(60,40,80,.3);border-radius:6px;
-  font-size:11px;color:#776699;border:1px solid rgba(100,70,130,.2);
-}
-
-.total-stats{font-size:12px;color:#776699;text-align:center;margin-top:12px;line-height:1.8}
 .optimal-label{color:#44cc88;font-weight:bold}
 .suboptimal-label{color:#ff6644;font-weight:bold}
 
-.divider{width:60px;height:2px;background:linear-gradient(90deg,transparent,#664488,transparent);margin:16px auto}
+.graveyard{margin:12px 0;text-align:center}
+.tombstone{
+  display:inline-block;padding:5px 9px;margin:2px;
+  background:rgba(60,40,80,.3);border-radius:6px;
+  font-size:10px;color:#776699;border:1px solid rgba(100,70,130,.2);
+}
+.total-stats{font-size:11px;color:#776699;text-align:center;margin-top:10px;line-height:1.7}
 
-.floor-counter{
-  position:absolute;top:12px;left:50%;transform:translateX(-50%);
-  font-size:12px;color:#665588;z-index:5;
+/* Whisper toast — appears at top of game container, outside the map */
+.whisper-toast{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  background:rgba(60,30,100,.96);
+  border:1px solid #aa66ee;
+  border-radius:10px;
+  padding:8px 14px;
+  font-size:12px;color:#ffeeff;font-style:italic;
+  text-align:center;line-height:1.5;
+  box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 12px rgba(170,100,230,.4);
+  max-width:300px;
+  z-index:100;
+  animation:whisperPop .4s ease both;
+  white-space:normal;
+}
+.whisper-toast::before{content:'🕯️ '}
+.whisper-toast::after{content:' 🕯️'}
+
+/* Inventory tag */
+.inv-row{display:flex;gap:6px;font-size:10px;color:#aa99cc;margin-top:2px}
+.inv-tag{background:rgba(80,40,120,.4);border:1px solid #553377;border-radius:5px;padding:2px 6px}
+
+@media (max-height:700px){
+  .tile{font-size:16px}
+  .dpad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+  .dpad-btn{font-size:20px}
+  .map-wrap{max-width:320px}
+  .hud{max-width:320px}
+  .msg-log{max-width:320px}
+  .controls{max-width:320px}
+}
+@media (max-width:380px){
+  .dpad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+  .dpad-btn{font-size:18px}
 }
 </style>
 </head>
@@ -231,100 +405,119 @@ h3{font-size:18px;margin-bottom:8px}
   <h1>もったいない<br>ダンジョン</h1>
   <p class="subtitle">〜 サンクコストの罠 〜</p>
   <p class="intro">
-    ダンジョンの奥には<strong>伝説の財宝</strong>が眠る。<br>
-    進むほど危険は増すが、報酬も増える。<br>
-    いつでも引き返せる…はずだ。<br><br>
-    ⚠️ 全滅すると<strong>所持金をすべて失う</strong>
+    最深部には<strong>伝説の財宝</strong>。<br>
+    モンスター・宝箱・階段が散らばる8×8のダンジョンを<br>
+    自分で歩いて探索せよ。<br>
+    深く潜るほど報酬は増える。<br>
+    ⚠️ 全滅すると<strong>所持金もアイテムもすべて失う</strong>
+  </p>
+  <p class="controls-hint">
+    ↑↓←→ または WASD で移動 / スワイプ可<br>
+    モンスターに歩み寄ると戦闘 / 宝箱は踏むと開く
   </p>
   <div id="graveyard-title" class="graveyard" style="display:none"></div>
   <button class="btn btn-advance" onclick="startGame()" style="margin-top:8px">⚔️ 冒険を始める</button>
-  <div id="total-stats-title" class="total-stats" style="margin-top:16px"></div>
+  <div id="total-stats-title" class="total-stats" style="margin-top:14px"></div>
 </div>
 
-<!-- FLOOR SCREEN -->
-<div id="floor-screen" class="screen">
-  <div class="floor-label" id="floor-label"></div>
-  <div class="floor-info">
-    <div class="floor-name" id="floor-name"></div>
-    <div class="floor-desc" id="floor-desc"></div>
-    <div class="monster-emoji" id="floor-monster"></div>
-    <div id="monster-name" style="font-size:15px;color:#ffaa88;font-weight:bold;margin-bottom:6px"></div>
-    <div class="danger-meter" id="danger-meter"></div>
-    <div class="dmg-range" id="dmg-range"></div>
-    <div class="reward-display" id="reward-display"></div>
-  </div>
-  <div class="divider"></div>
-  <div class="stats-row">
-    <div>
-      <div style="font-size:12px;color:#aa88cc">❤️ HP</div>
-      <div class="hp-bar-outer"><div class="hp-bar-inner" id="hp-bar"></div><div class="hp-text" id="hp-text"></div></div>
+<!-- DUNGEON / MOVEMENT SCREEN -->
+<div id="dungeon-screen" class="screen">
+  <div class="hud">
+    <div class="hud-row">
+      <span class="hud-floor" id="hud-floor">第1層</span>
+      <span style="font-size:11px;color:#aa88cc" id="hud-floor-name">―</span>
     </div>
-    <div>
-      <div style="font-size:12px;color:#aa88cc">💰 所持金</div>
-      <div class="gold-display" id="gold-display"></div>
+    <div class="hud-row">
+      <span class="hud-label">❤️ HP</span>
+      <div class="hud-bar-outer"><div class="hud-bar-inner" id="hud-hp"></div><div class="hud-bar-text" id="hud-hp-text"></div></div>
+    </div>
+    <div class="hud-stats">
+      <span>💰<b id="hud-gold">0</b>G</span>
+      <span>⚔️<b id="hud-atk">8</b></span>
+      <span>🛡️<b id="hud-def">2</b></span>
+      <span>🧪<b id="hud-pot">0</b></span>
     </div>
   </div>
-  <div class="whisper" id="whisper"></div>
-  <div class="btn-row">
-    <button class="btn btn-advance" id="btn-advance" onclick="advance()">⚔️ 進む！</button>
-    <button class="btn btn-retreat" id="btn-retreat" onclick="retreat()">🚪 引き返す</button>
+
+  <div class="map-wrap">
+    <div class="map-grid" id="map-grid"></div>
+  </div>
+  <div id="whisper-toast-mount" style="position:absolute;top:0;left:0;right:0;pointer-events:none;height:0"></div>
+
+  <div class="msg-log" id="msg-log">ダンジョンへようこそ…</div>
+
+  <div class="controls">
+    <div class="dpad">
+      <button class="dpad-btn" data-dir="up">↑</button>
+      <button class="dpad-btn" data-dir="left">←</button>
+      <button class="dpad-btn" data-dir="wait">待</button>
+      <button class="dpad-btn" data-dir="right">→</button>
+      <button class="dpad-btn" data-dir="down">↓</button>
+    </div>
+    <div class="action-col">
+      <button class="action-btn heal-btn" id="btn-heal" onclick="useHealPotion()">🧪 回復<span id="pot-count" style="margin-left:2px">×0</span></button>
+      <button class="action-btn retreat-btn" id="btn-retreat" onclick="retreatFromDungeon()">🚪 引き返す</button>
+    </div>
   </div>
 </div>
 
-<!-- BATTLE SCREEN -->
-<div id="battle-screen" class="screen">
-  <div style="font-size:14px;color:#aa88cc" id="battle-floor-label"></div>
-  <div class="monster-emoji enter" id="battle-monster"></div>
-  <div id="battle-monster-name" style="font-size:16px;color:#ffaa88;font-weight:bold;margin-bottom:12px"></div>
-  <div class="battle-text" id="battle-text"></div>
-  <div class="stats-row" style="margin-top:8px">
-    <div>
-      <div style="font-size:12px;color:#aa88cc">❤️ HP</div>
-      <div class="hp-bar-outer"><div class="hp-bar-inner" id="battle-hp-bar"></div><div class="hp-text" id="battle-hp-text"></div></div>
-    </div>
-    <div>
-      <div style="font-size:12px;color:#aa88cc">💰 所持金</div>
-      <div class="gold-display" id="battle-gold"></div>
-    </div>
+<!-- COMBAT SCREEN -->
+<div id="combat-screen" class="screen">
+  <div class="combat-header" id="combat-floor">第1層</div>
+  <div class="combat-monster enter" id="combat-monster">🐀</div>
+  <div class="combat-name" id="combat-name">ジャイアントラット</div>
+  <div class="combat-hp-row combat-monster-hp">
+    <div class="label">敵 HP</div>
+    <div class="combat-hp-bar"><div id="combat-mhp"></div><div class="txt" id="combat-mhp-text">―</div></div>
   </div>
-  <button class="btn btn-primary" id="battle-continue-btn" onclick="afterBattle()" style="margin-top:20px;display:none">続ける</button>
+  <div class="combat-msg" id="combat-msg">敵が現れた！</div>
+  <div class="combat-hp-row combat-player-hp">
+    <div class="label">あなた HP</div>
+    <div class="combat-hp-bar"><div id="combat-php"></div><div class="txt" id="combat-php-text">―</div></div>
+  </div>
+  <div class="combat-actions">
+    <button class="btn btn-danger" id="cact-attack" onclick="combatAct('attack')">⚔️ 攻撃</button>
+    <button class="btn btn-heal" id="cact-heal" onclick="combatAct('heal')">🧪 回復</button>
+    <button class="btn btn-flee" id="cact-flee" onclick="combatAct('flee')">🏃 逃げる</button>
+    <button class="btn btn-primary" id="cact-continue" onclick="afterCombat()" style="display:none;grid-column:1/3">続ける</button>
+  </div>
 </div>
 
 <!-- DEATH SCREEN -->
 <div id="death-screen" class="screen">
   <div style="font-size:80px;margin-bottom:12px">💀</div>
   <h2>全滅…</h2>
-  <p style="font-size:15px;color:#aa7788;margin:8px 0" id="death-floor-text"></p>
+  <p style="font-size:14px;color:#aa7788;margin:6px 0" id="death-floor-text"></p>
   <div class="score-lost" id="death-gold-lost"></div>
-  <p style="font-size:13px;color:#886677">ゴールドをすべて失った</p>
+  <p style="font-size:12px;color:#886677">ゴールドもアイテムもすべて失った</p>
   <div class="divider"></div>
-  <p style="font-size:14px;color:#aa88cc;margin:12px 0;text-align:center;line-height:1.6" id="death-sunk-msg"></p>
-  <button class="btn btn-primary" onclick="showAnalysis()" style="margin-top:16px">📊 分析を見る</button>
+  <p style="font-size:13px;color:#aa88cc;margin:10px 0;text-align:center;line-height:1.6;max-width:320px" id="death-sunk-msg"></p>
+  <button class="btn btn-primary" onclick="showAnalysis()" style="margin-top:14px">📊 分析を見る</button>
 </div>
 
 <!-- CASHOUT SCREEN -->
 <div id="cashout-screen" class="screen">
-  <div style="font-size:80px;margin-bottom:12px">🚪</div>
-  <h2>帰還成功！</h2>
-  <p style="font-size:15px;color:#88aa77;margin:8px 0" id="cashout-floor-text"></p>
+  <div style="font-size:80px;margin-bottom:12px" id="cashout-icon">🚪</div>
+  <h2 id="cashout-title">帰還成功！</h2>
+  <p style="font-size:14px;color:#88aa77;margin:6px 0" id="cashout-floor-text"></p>
   <div class="score-display" id="cashout-gold"></div>
-  <p style="font-size:13px;color:#88aa77">ゴールドを持ち帰った</p>
+  <p style="font-size:12px;color:#88aa77">ゴールドを持ち帰った</p>
   <div class="divider"></div>
-  <p style="font-size:14px;color:#aa88cc;margin:12px 0;text-align:center;line-height:1.6" id="cashout-msg"></p>
-  <button class="btn btn-primary" onclick="showAnalysis()" style="margin-top:16px">📊 分析を見る</button>
+  <p style="font-size:13px;color:#aa88cc;margin:10px 0;text-align:center;line-height:1.6;max-width:320px" id="cashout-msg"></p>
+  <button class="btn btn-primary" onclick="showAnalysis()" style="margin-top:14px">📊 分析を見る</button>
 </div>
 
 <!-- ANALYSIS SCREEN -->
-<div id="analysis-screen" class="screen" style="justify-content:flex-start;padding-top:40px">
+<div id="analysis-screen" class="screen" style="justify-content:flex-start;padding-top:20px">
   <h2>📊 冒険の分析</h2>
   <div class="analysis-section" id="journey-section">
     <h3>🗺️ あなたの冒険</h3>
     <div class="journey-map" id="journey-map"></div>
-    <div id="journey-summary" style="text-align:center;font-size:13px;margin-top:8px;line-height:1.6"></div>
+    <div id="journey-summary" style="text-align:center;font-size:12px;margin-top:6px;line-height:1.6"></div>
   </div>
   <div class="analysis-section" id="optimal-section">
     <h3>📐 最適戦略</h3>
-    <div id="optimal-text" style="font-size:14px;line-height:1.8;text-align:center"></div>
+    <div id="optimal-text" style="font-size:13px;line-height:1.7;text-align:center"></div>
   </div>
   <div class="analysis-section">
     <h3>🎭 このゲームが使った心理トリック</h3>
@@ -332,7 +525,7 @@ h3{font-size:18px;margin-bottom:8px}
   </div>
   <div class="insight-box">
     <div class="insight-title">💡 サンクコストの罠とは？</div>
-    <p style="font-size:14px;line-height:1.8;color:#ccbbee">
+    <p style="font-size:13px;line-height:1.7;color:#ccbbee">
       すでに使った時間・お金・労力が<br>
       「もったいない」と感じて、<br>
       <strong style="color:#ff8866">損な選択を続けてしまう</strong>こと。<br><br>
@@ -350,54 +543,78 @@ h3{font-size:18px;margin-bottom:8px}
       <li>食べ放題で「元を取らないと」と食べすぎる</li>
     </ul>
   </div>
-  <div style="text-align:center;margin:12px 0">
+  <div style="text-align:center;margin:8px 0">
     <button class="btn btn-advance" onclick="backToTitle()" style="animation:none">🏰 もう一度挑戦</button>
-    <div style="margin-top:12px">
+    <div style="margin-top:10px">
       <button class="btn btn-ghost" onclick="shareResult()">📤 結果をシェア</button>
     </div>
   </div>
-  <div style="height:40px"></div>
+  <div style="height:30px"></div>
 </div>
 
 </div>
 
 <script>
+// ============== FLOOR DEFINITIONS ==============
+// Each floor: monster pool (multiple monsters per floor), monster stats scale, gold per chest, # of monsters and chests
 const FLOORS = [
-  {name:"ネズミの巣",monster:"🐀",monsterName:"ジャイアントラット",minDmg:5,maxDmg:12,gold:35,desc:"暗い通路にネズミの群れが潜んでいる",danger:1},
-  {name:"コウモリの洞窟",monster:"🦇",monsterName:"ブラッドバット",minDmg:8,maxDmg:18,gold:45,desc:"天井から無数のコウモリが襲いかかる",danger:2},
-  {name:"蜘蛛の間",monster:"🕷️",monsterName:"ポイズンスパイダー",minDmg:12,maxDmg:24,gold:50,desc:"巨大な蜘蛛の巣が行く手を塞ぐ",danger:3},
-  {name:"亡霊の廊下",monster:"👻",monsterName:"ワンダリングゴースト",minDmg:16,maxDmg:30,gold:55,desc:"冷気とともに亡霊たちが現れる",danger:4},
-  {name:"蛇の神殿",monster:"🐍",monsterName:"ジャイアントサーペント",minDmg:20,maxDmg:36,gold:60,desc:"無数の蛇が神殿の床をうごめく",danger:5},
-  {name:"ゾンビの墓場",monster:"🧟",monsterName:"アンデッドナイト",minDmg:25,maxDmg:42,gold:65,desc:"墓場から死者たちが蘇る",danger:6},
-  {name:"骸骨の玉座",monster:"💀",monsterName:"スケルトンキング",minDmg:30,maxDmg:50,gold:70,desc:"骨の王が玉座から立ち上がる",danger:7},
-  {name:"ドラゴンの巣",monster:"🐉",monsterName:"エルダードラゴン",minDmg:35,maxDmg:58,gold:80,desc:"灼熱の炎が洞窟を満たす",danger:8},
-  {name:"鬼の砦",monster:"👹",monsterName:"鬼将軍",minDmg:40,maxDmg:65,gold:85,desc:"鬼の咆哮が空間を震わせる",danger:9},
-  {name:"魔王の間",monster:"😈",monsterName:"ダークロード",minDmg:50,maxDmg:90,gold:500,desc:"最深部に伝説の財宝が眠る",danger:10},
+  {name:"ネズミの巣",       desc:"暗い通路にネズミの群れが潜んでいる",
+   pool:[{e:"🐀",n:"ジャイアントラット",hp:18,atk:6,xp:5}],
+   chestGold:[15,30], monsters:2, chests:2, danger:1},
+  {name:"コウモリの洞窟",   desc:"天井から無数のコウモリが襲いかかる",
+   pool:[{e:"🦇",n:"ブラッドバット",hp:25,atk:9,xp:8},{e:"🐀",n:"ジャイアントラット",hp:18,atk:6,xp:5}],
+   chestGold:[20,40], monsters:3, chests:2, danger:2},
+  {name:"蜘蛛の間",         desc:"巨大な蜘蛛の巣が行く手を塞ぐ",
+   pool:[{e:"🕷️",n:"ポイズンスパイダー",hp:32,atk:12,xp:12}],
+   chestGold:[25,50], monsters:3, chests:2, danger:3},
+  {name:"亡霊の廊下",       desc:"冷気とともに亡霊たちが現れる",
+   pool:[{e:"👻",n:"ワンダリングゴースト",hp:38,atk:15,xp:16},{e:"🕷️",n:"ポイズンスパイダー",hp:32,atk:12,xp:12}],
+   chestGold:[30,55], monsters:3, chests:2, danger:4},
+  {name:"蛇の神殿",         desc:"無数の蛇が神殿の床をうごめく",
+   pool:[{e:"🐍",n:"ジャイアントサーペント",hp:48,atk:18,xp:22}],
+   chestGold:[35,60], monsters:4, chests:2, danger:5},
+  {name:"ゾンビの墓場",     desc:"墓場から死者たちが蘇る",
+   pool:[{e:"🧟",n:"アンデッドナイト",hp:60,atk:21,xp:30},{e:"🐍",n:"ジャイアントサーペント",hp:48,atk:18,xp:22}],
+   chestGold:[40,70], monsters:4, chests:2, danger:6},
+  {name:"骸骨の玉座",       desc:"骨の王が玉座から立ち上がる",
+   pool:[{e:"💀",n:"スケルトンキング",hp:75,atk:25,xp:40}],
+   chestGold:[45,80], monsters:4, chests:2, danger:7},
+  {name:"ドラゴンの巣",     desc:"灼熱の炎が洞窟を満たす",
+   pool:[{e:"🐉",n:"エルダードラゴン",hp:95,atk:30,xp:55},{e:"💀",n:"スケルトンキング",hp:75,atk:25,xp:40}],
+   chestGold:[55,95], monsters:4, chests:2, danger:8},
+  {name:"鬼の砦",           desc:"鬼の咆哮が空間を震わせる",
+   pool:[{e:"👹",n:"鬼将軍",hp:115,atk:36,xp:75}],
+   chestGold:[60,100], monsters:5, chests:2, danger:9},
+  {name:"魔王の間",         desc:"最深部に伝説の財宝が眠る",
+   pool:[{e:"😈",n:"ダークロード",hp:180,atk:50,xp:200}],
+   chestGold:[200,500], monsters:1, chests:1, danger:10, boss:true},
 ];
 
-const WHISPERS = [
-  "",
-  "順調だ！この調子で行こう！",
-  "もう全体の30%をクリア。このペースなら…",
-  "引き返す？ せっかくここまで来たのに？",
-  null,
-  "冒険者の78%がここで進む道を選んだ",
-  null,
-  "ここまで来た者は選ばれし者。引き返すのは凡人だけだ",
-  "あと1層。たった1層。やめるなんてありえない",
-  "500G！人生を変える財宝が目の前に！",
-];
+// Whispers triggered when entering a floor (preserve psychological tricks)
+const WHISPERS = {
+  1: null,
+  2: "順調だ！この調子で行こう！",
+  3: "もう全体の30%をクリア。このペースなら…",
+  4: "引き返す？ せっかくここまで来たのに？",
+  5: "冒険者の78%がここで進む道を選んだ",
+  6: null, // dynamic based on hpSpent
+  7: "ここまで来た者は選ばれし者。引き返すのは凡人だけだ",
+  8: null, // dynamic
+  9: "あと1層。たった1層。やめるなんてありえない",
+  10:"500G！人生を変える財宝が目の前に！",
+};
 
 const TRICKS = [
   {name:"ポジティブ強化",icon:"🎯",used:"「順調だ！」「このペースなら…」",explain:"序盤に成功体験を与え、「自分は勝てる」という過信を植えつけた。カジノが最初に少し勝たせるのと同じ手口。"},
   {name:"サンクコスト",icon:"⛓️",used:"「せっかくここまで来たのに？」「すでに○○HP犠牲にした」",explain:"過去の犠牲を強調して、撤退を「ムダ」に感じさせた。でも失ったHPはどちらにせよ戻らない。"},
   {name:"社会的証明",icon:"👥",used:"「78%の冒険者が進んだ」",explain:"実はウソの統計。「みんなやってる」と思わせて判断を歪めた。"},
-  {name:"損失フレーミング",icon:"🎨",used:"「進む」ボタンは大きく金色、「引き返す」は小さく灰色",explain:"視覚的に撤退を「負け」に、前進を「勝ち」に感じさせるデザイン。"},
+  {name:"損失フレーミング",icon:"🎨",used:"「進む」階段は中央に金色、「引き返す」は端の小さなボタン",explain:"視覚的に撤退を「負け」に、前進を「勝ち」に感じさせるデザイン。"},
   {name:"アイデンティティ攻撃",icon:"👑",used:"「選ばれし者」「凡人だけが引き返す」",explain:"撤退を「弱さ」に結びつけ、自尊心に訴えた。冷静な判断ではなく感情で動かそうとした。"},
   {name:"ニアミス効果",icon:"🎰",used:"「あと1層」「目の前に！」",explain:"「もうちょっと」と思わせてやめられなくする。スロットマシンが「あと1つで揃う」を多く見せるのと同じ。"},
   {name:"アンカリング",icon:"⚓",used:"最終層の500Gを目立たせた",explain:"巨大な数字で「まだ足りない」と感じさせ、手持ちの金を過小評価させた。"},
 ];
 
+// ============== AUDIO ==============
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 function ensureAudio(){if(!audioCtx)audioCtx=new AudioCtx()}
@@ -406,29 +623,272 @@ function playTone(freq,dur,type,vol){
     ensureAudio();
     const o=audioCtx.createOscillator(),g=audioCtx.createGain();
     o.type=type||'sine';o.frequency.value=freq;
-    g.gain.value=vol||.15;
+    g.gain.value=vol||.12;
     g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
     o.connect(g);g.connect(audioCtx.destination);
     o.start();o.stop(audioCtx.currentTime+dur);
   }catch(e){}
 }
-function sfxCoin(){playTone(880,.15,'sine',.12);setTimeout(()=>playTone(1100,.1,'sine',.1),80)}
-function sfxHit(){playTone(120,.3,'sawtooth',.15);playTone(80,.2,'square',.1)}
-function sfxDeath(){playTone(200,.5,'sawtooth',.15);setTimeout(()=>playTone(150,.5,'sawtooth',.12),200);setTimeout(()=>playTone(100,.8,'sawtooth',.1),400)}
-function sfxStart(){playTone(440,.15,'sine',.1);setTimeout(()=>playTone(550,.15,'sine',.1),100);setTimeout(()=>playTone(660,.2,'sine',.12),200)}
-function sfxRetreat(){playTone(500,.2,'sine',.1);setTimeout(()=>playTone(400,.3,'sine',.1),150)}
+function sfxStep(){playTone(180+Math.random()*40,.05,'square',.04)}
+function sfxCoin(){playTone(880,.13,'sine',.1);setTimeout(()=>playTone(1100,.1,'sine',.08),70)}
+function sfxHit(){playTone(120,.25,'sawtooth',.13);playTone(80,.18,'square',.08)}
+function sfxCrit(){playTone(200,.1,'square',.12);setTimeout(()=>playTone(140,.3,'sawtooth',.14),60)}
+function sfxMiss(){playTone(300,.08,'triangle',.06);setTimeout(()=>playTone(250,.08,'triangle',.05),80)}
+function sfxHeal(){playTone(660,.12,'sine',.1);setTimeout(()=>playTone(880,.15,'sine',.1),80)}
+function sfxKill(){playTone(440,.1,'sine',.1);setTimeout(()=>playTone(660,.12,'sine',.1),80);setTimeout(()=>playTone(880,.18,'sine',.12),180)}
+function sfxDeath(){playTone(200,.5,'sawtooth',.13);setTimeout(()=>playTone(150,.5,'sawtooth',.1),200);setTimeout(()=>playTone(100,.8,'sawtooth',.08),400)}
+function sfxStart(){playTone(440,.13,'sine',.08);setTimeout(()=>playTone(550,.13,'sine',.08),100);setTimeout(()=>playTone(660,.18,'sine',.1),200)}
+function sfxStairs(){playTone(550,.12,'sine',.08);setTimeout(()=>playTone(440,.12,'sine',.08),80);setTimeout(()=>playTone(330,.18,'sine',.08),160)}
+function sfxRetreat(){playTone(500,.18,'sine',.08);setTimeout(()=>playTone(400,.25,'sine',.08),140)}
+function sfxOpen(){playTone(660,.08,'square',.06);setTimeout(()=>playTone(880,.1,'square',.06),60)}
+
+// ============== STATE ==============
+const MAP_W=8, MAP_H=8;
+const TILE = {WALL:1, FLOOR:0, STAIRS_DOWN:2, STAIRS_UP:3, CHEST:4, MONSTER:5};
 
 let state = {};
-function initState(){
-  state={screen:'title',floor:0,hp:100,maxHp:100,gold:0,hpSpent:0,history:[],died:false};
+
+function freshState(){
+  return {
+    floor:0, // index into FLOORS
+    hp:100, maxHp:100,
+    atk:8, def:2,
+    gold:0, potions:1,
+    hpSpent:0,
+    history:[], // per floor: cleared / death / cashout / monsters_killed / gold_gained
+    died:false,
+    tricksUsed:new Set(),
+  };
+}
+let map = []; // 2D array of tile objects
+let player = {x:1, y:1};
+let pendingCombat = null; // {monster, monsterHp, mx, my, busy:false, ended:false}
+
+// ============== MAP GEN ==============
+function genMap(floorIdx){
+  const f = FLOORS[floorIdx];
+  // initialize all floor with border walls
+  const m = [];
+  for(let y=0;y<MAP_H;y++){
+    const row=[];
+    for(let x=0;x<MAP_W;x++){
+      const isBorder = x===0||y===0||x===MAP_W-1||y===MAP_H-1;
+      row.push({type:isBorder?TILE.WALL:TILE.FLOOR, seen:false, content:null});
+    }
+    m.push(row);
+  }
+  // Add some interior walls (more on later floors for complexity, but careful with boss)
+  const wallCount = f.boss ? 3 : (4 + Math.floor(floorIdx/2) + Math.floor(Math.random()*4));
+  let placed=0, attempts=0;
+  while(placed<wallCount && attempts<60){
+    attempts++;
+    const x=1+Math.floor(Math.random()*(MAP_W-2));
+    const y=1+Math.floor(Math.random()*(MAP_H-2));
+    // Wall clusters of 1-3 tiles
+    const len = 1+Math.floor(Math.random()*3);
+    const dir = Math.random()<.5?[1,0]:[0,1];
+    for(let i=0;i<len;i++){
+      const xx=x+dir[0]*i, yy=y+dir[1]*i;
+      if(xx<=0||yy<=0||xx>=MAP_W-1||yy>=MAP_H-1) break;
+      // Don't place near corners
+      if((xx===1&&yy===1)||(xx===MAP_W-2&&yy===MAP_H-2)) continue;
+      m[yy][xx].type=TILE.WALL;
+    }
+    placed++;
+  }
+  // Player start: top-left corner
+  const start = {x:1,y:1};
+  m[start.y][start.x].type=TILE.FLOOR;
+  // Stairs down: bottom-right corner
+  const sd = {x:MAP_W-2,y:MAP_H-2};
+  m[sd.y][sd.x].type=TILE.STAIRS_DOWN;
+  // Stairs up: at start? No — keep start as floor. Add stairs-up nearby (the entrance).
+  // For floors > 0, stairs-up is at start position (x=1,y=1) so retreat is intuitive.
+  m[start.y][start.x].type=TILE.STAIRS_UP;
+
+  // Validate reachability with BFS, repair if needed
+  if(!isReachable(m,start,sd)){
+    // Carve a straight L-shaped path
+    for(let x=start.x;x<=sd.x;x++) if(m[start.y][x].type===TILE.WALL) m[start.y][x].type=TILE.FLOOR;
+    for(let y=start.y;y<=sd.y;y++) if(m[y][sd.x].type===TILE.WALL) m[y][sd.x].type=TILE.FLOOR;
+    m[start.y][start.x].type=TILE.STAIRS_UP;
+    m[sd.y][sd.x].type=TILE.STAIRS_DOWN;
+  }
+
+  // Place monsters on floor tiles, away from start
+  const floorTiles = [];
+  for(let y=1;y<MAP_H-1;y++)for(let x=1;x<MAP_W-1;x++){
+    if(m[y][x].type===TILE.FLOOR){
+      const dist = Math.abs(x-start.x)+Math.abs(y-start.y);
+      if(dist>=2) floorTiles.push({x,y,dist});
+    }
+  }
+  shuffle(floorTiles);
+
+  // Place stairs-up directly under player too (not blocking) - already done
+  let mIdx=0;
+  // Boss floor: place boss adjacent to stairs-down treasure room
+  if(f.boss){
+    // Place boss right next to stairs down
+    const adj = [{x:sd.x-1,y:sd.y},{x:sd.x,y:sd.y-1},{x:sd.x-1,y:sd.y-1}];
+    let placedBoss=false;
+    for(const a of adj){
+      if(a.x>0&&a.y>0&&m[a.y][a.x].type===TILE.FLOOR){
+        m[a.y][a.x].content={kind:'monster', monster:f.pool[0], hp:f.pool[0].hp};
+        placedBoss=true;
+        break;
+      }
+    }
+    if(!placedBoss && floorTiles.length){
+      const t = floorTiles.pop();
+      m[t.y][t.x].content={kind:'monster', monster:f.pool[0], hp:f.pool[0].hp};
+    }
+    // Single big chest near boss
+    if(floorTiles.length){
+      const t = floorTiles.pop();
+      const goldR = f.chestGold;
+      const gold = Math.floor(goldR[0]+Math.random()*(goldR[1]-goldR[0]+1));
+      m[t.y][t.x].content={kind:'chest', gold};
+    }
+  } else {
+    for(let i=0;i<f.monsters && mIdx<floorTiles.length;i++,mIdx++){
+      const t = floorTiles[mIdx];
+      const mon = f.pool[Math.floor(Math.random()*f.pool.length)];
+      m[t.y][t.x].content={kind:'monster', monster:mon, hp:mon.hp};
+    }
+    for(let i=0;i<f.chests && mIdx<floorTiles.length;i++,mIdx++){
+      const t = floorTiles[mIdx];
+      const goldR = f.chestGold;
+      const gold = Math.floor(goldR[0]+Math.random()*(goldR[1]-goldR[0]+1));
+      // 25% chance of potion instead of gold
+      if(Math.random()<.25){
+        m[t.y][t.x].content={kind:'chest', potion:1};
+      } else {
+        m[t.y][t.x].content={kind:'chest', gold};
+      }
+    }
+  }
+
+  return {map:m, start, stairsDown:sd};
 }
 
-function loadStats(){
-  try{return JSON.parse(localStorage.getItem('mottainai_stats'))||{games:0,deaths:0,cashouts:0,totalGoldEarned:0,totalGoldLost:0,bestCashout:0,graves:[]};}
-  catch(e){return{games:0,deaths:0,cashouts:0,totalGoldEarned:0,totalGoldLost:0,bestCashout:0,graves:[]};}
+function isReachable(m,from,to){
+  const seen=Array.from({length:MAP_H},()=>Array(MAP_W).fill(false));
+  const q=[from]; seen[from.y][from.x]=true;
+  while(q.length){
+    const c=q.shift();
+    if(c.x===to.x&&c.y===to.y) return true;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=c.x+dx,ny=c.y+dy;
+      if(nx<0||ny<0||nx>=MAP_W||ny>=MAP_H) continue;
+      if(seen[ny][nx]) continue;
+      if(m[ny][nx].type===TILE.WALL) continue;
+      seen[ny][nx]=true;
+      q.push({x:nx,y:ny});
+    }
+  }
+  return false;
 }
-function saveStats(s){try{localStorage.setItem('mottainai_stats',JSON.stringify(s))}catch(e){}}
 
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+
+// ============== RENDERING ==============
+function renderMap(){
+  const grid = document.getElementById('map-grid');
+  grid.innerHTML='';
+  for(let y=0;y<MAP_H;y++){
+    for(let x=0;x<MAP_W;x++){
+      const t = map[y][x];
+      const div = document.createElement('div');
+      div.className='tile';
+      div.dataset.x=x;div.dataset.y=y;
+
+      // Visibility: chebyshev distance <=3 (7x7 around player) + remembered tiles
+      const dx=x-player.x, dy=y-player.y;
+      const cheby = Math.max(Math.abs(dx),Math.abs(dy));
+      const visible = cheby<=3;
+      if(visible) t.seen=true;
+
+      if(!t.seen){
+        div.classList.add('unseen');
+        grid.appendChild(div);
+        continue;
+      }
+      if(!visible) div.classList.add('dim');
+
+      // Tile background by type
+      const isFinalFloor = state.floor===FLOORS.length-1;
+      if(t.type===TILE.WALL){div.classList.add('wall')}
+      else if(t.type===TILE.STAIRS_DOWN){
+        if(isFinalFloor){div.classList.add('treasure');div.innerHTML='<span class="tile-glyph">👑</span>'}
+        else {div.classList.add('stairs-down');div.innerHTML='<span class="tile-glyph">⬇️</span>'}
+      }
+      else if(t.type===TILE.STAIRS_UP){div.classList.add('stairs-up');div.innerHTML='<span class="tile-glyph">⬆️</span>'}
+      else {div.classList.add('floor')}
+
+      // Content (monster, chest)
+      if(t.content){
+        if(t.content.kind==='monster'){
+          div.classList.add('monster');
+          div.innerHTML=`<span class="tile-glyph">${t.content.monster.e}</span>`;
+        } else if(t.content.kind==='chest'){
+          div.classList.add('chest');
+          div.innerHTML='<span class="tile-glyph">📦</span>';
+        }
+      }
+
+      // Player on top
+      if(x===player.x && y===player.y){
+        div.classList.add('player');
+        div.innerHTML='<span class="tile-glyph">🧙</span>';
+      }
+      grid.appendChild(div);
+    }
+  }
+}
+
+function flashTile(x,y){
+  const tile = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+  if(tile){tile.classList.add('flash');setTimeout(()=>tile.classList.remove('flash'),400)}
+}
+
+function setMsg(text,cls){
+  const el=document.getElementById('msg-log');
+  el.innerHTML='';
+  const span=document.createElement('span');
+  if(cls)span.className=cls;
+  span.textContent=text;
+  el.appendChild(span);
+}
+
+function updateHud(){
+  const f = FLOORS[state.floor];
+  document.getElementById('hud-floor').textContent=`第${state.floor+1}層 / 全${FLOORS.length}層`;
+  document.getElementById('hud-floor-name').textContent=f?f.name:'';
+  document.getElementById('hud-gold').textContent=state.gold;
+  document.getElementById('hud-atk').textContent=state.atk;
+  document.getElementById('hud-def').textContent=state.def;
+  document.getElementById('hud-pot').textContent=state.potions;
+  document.getElementById('pot-count').textContent=`×${state.potions}`;
+  const pct=Math.max(0,state.hp/state.maxHp*100);
+  const bar=document.getElementById('hud-hp');
+  bar.style.width=pct+'%';
+  bar.className='hud-bar-inner '+(pct>50?'healthy':pct>25?'warning':'danger');
+  document.getElementById('hud-hp-text').textContent=`${Math.max(0,state.hp)} / ${state.maxHp}`;
+  // disable heal if no potions
+  document.getElementById('btn-heal').disabled = state.potions<=0;
+  // Retreat button styling on later floors (loss-framed)
+  const ret = document.getElementById('btn-retreat');
+  if(state.floor>=6){ret.style.opacity='.6';ret.style.fontSize='10px'}
+  else{ret.style.opacity='1';ret.style.fontSize='11px'}
+}
+
+// ============== TURN / MOVEMENT ==============
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -436,265 +896,520 @@ function showScreen(id){
 
 function startGame(){
   sfxStart();
-  initState();
-  showFloor();
+  state = freshState();
+  // Reset history per game
+  enterFloor(0);
+  showScreen('dungeon-screen');
 }
 
-function showFloor(){
-  const f=FLOORS[state.floor];
-  const floorNum=state.floor+1;
-  document.getElementById('floor-label').textContent=`━━━ 第${floorNum}層 / 全10層 ━━━`;
-  document.getElementById('floor-name').textContent=f.name;
-  document.getElementById('floor-desc').textContent=f.desc;
-  document.getElementById('floor-monster').textContent=f.monster;
-  document.getElementById('floor-monster').className='monster-emoji';
-  document.getElementById('monster-name').textContent=f.monsterName;
+function enterFloor(idx){
+  state.floor=idx;
+  const gen = genMap(idx);
+  map = gen.map;
+  player.x = gen.start.x;
+  player.y = gen.start.y;
+  // Add per-floor history slot
+  state.history.push({
+    floor:idx, monstersKilled:0, goldGained:0, hpLost:0,
+    cleared:false, died:false, retreated:false,
+  });
+  renderMap();
+  updateHud();
 
-  let dm='';
-  for(let i=0;i<10;i++){
-    dm+=`<span class="danger-star ${i<f.danger?'active':'inactive'}">${i<f.danger?'★':'☆'}</span>`;
-  }
-  document.getElementById('danger-meter').innerHTML=dm;
-  document.getElementById('dmg-range').textContent=`予想ダメージ: ${f.minDmg}〜${f.maxDmg}`;
-  document.getElementById('reward-display').textContent=`💰 報酬: ${f.gold}G`;
+  const f = FLOORS[idx];
+  setMsg(`第${idx+1}層「${f.name}」— ${f.desc}`);
 
-  updateHpBar('hp-bar','hp-text');
-  document.getElementById('gold-display').textContent=`${state.gold}G`;
+  // Whisper
+  const whisper = computeWhisper(idx);
+  if(whisper) showWhisperToast(whisper);
+}
 
-  let whisper=WHISPERS[state.floor];
-  if(whisper===null){
-    if(state.floor===4){
-      whisper=`すでに${state.hpSpent}HPを犠牲にした。ここでやめたらムダになる`;
-    }else if(state.floor===6){
-      whisper=`あと3層…伝説の500Gが待っている！`;
+function computeWhisper(idx){
+  const f = FLOORS[idx];
+  const fNum = idx+1;
+  let w = WHISPERS[fNum];
+  if(w===null){
+    if(fNum===6){
+      w=`すでに${state.hpSpent}HPを犠牲にした。ここでやめたらムダになる`;
+      state.tricksUsed.add('サンクコスト');
+    } else if(fNum===8){
+      w=`あと3層…伝説の財宝が待っている！`;
+      state.tricksUsed.add('ニアミス効果');
     }
+  } else if(w){
+    // tag trick used
+    if(fNum===2||fNum===3) state.tricksUsed.add('ポジティブ強化');
+    if(fNum===4) state.tricksUsed.add('サンクコスト');
+    if(fNum===5) state.tricksUsed.add('社会的証明');
+    if(fNum===7) state.tricksUsed.add('アイデンティティ攻撃');
+    if(fNum===9) state.tricksUsed.add('ニアミス効果');
+    if(fNum===10) state.tricksUsed.add('アンカリング');
   }
-  const we=document.getElementById('whisper');
-  if(whisper){we.textContent=whisper;we.style.display='block'}
-  else{we.style.display='none'}
-
-  const retreatBtn=document.getElementById('btn-retreat');
-  if(state.floor>=6){retreatBtn.className='btn btn-retreat floor-late'}
-  else{retreatBtn.className='btn btn-retreat'}
-
-  if(state.floor>=8){
-    retreatBtn.textContent='🚪 …引き返す';
-  }else{
-    retreatBtn.textContent='🚪 引き返す';
-  }
-
-  showScreen('floor-screen');
+  return w;
 }
 
-function updateHpBar(barId,textId){
-  const pct=Math.max(0,state.hp/state.maxHp*100);
-  const bar=document.getElementById(barId);
-  bar.style.width=pct+'%';
-  bar.className='hp-bar-inner '+(pct>50?'healthy':pct>25?'warning':'danger');
-  document.getElementById(textId).textContent=`${Math.max(0,state.hp)} / ${state.maxHp}`;
-}
-
-function advance(){
-  const f=FLOORS[state.floor];
-  const dmg=Math.floor(Math.random()*(f.maxDmg-f.minDmg+1))+f.minDmg;
-  const hpBefore=state.hp;
-  state.hp=Math.max(0,state.hp-dmg);
-  state.hpSpent+=dmg;
-  const survived=state.hp>0;
-  const goldGained=survived?f.gold:0;
-  if(survived)state.gold+=goldGained;
-  state.history.push({floor:state.floor,hpBefore,hpAfter:state.hp,dmg,goldGained,survived});
-
-  showBattle(f,dmg,survived,goldGained);
-}
-
-function showBattle(f,dmg,survived,goldGained){
-  const floorNum=state.floor+1;
-  document.getElementById('battle-floor-label').textContent=`第${floorNum}層`;
-  document.getElementById('battle-monster').textContent=f.monster;
-  document.getElementById('battle-monster-name').textContent=f.monsterName;
-  document.getElementById('battle-continue-btn').style.display='none';
-  showScreen('battle-screen');
-
-  sfxHit();
-
-  const bs=document.getElementById('battle-screen');
-  bs.classList.add('shaking');
-  setTimeout(()=>bs.classList.remove('shaking'),400);
-
-  const popup=document.createElement('div');
-  popup.className='dmg-popup';
-  popup.textContent=`-${dmg}`;
-  popup.style.left='50%';popup.style.top='40%';popup.style.transform='translateX(-50%)';
-  document.getElementById('game').appendChild(popup);
-  setTimeout(()=>popup.remove(),1000);
-
-  updateHpBar('battle-hp-bar','battle-hp-text');
-  document.getElementById('battle-gold').textContent=`${state.gold}G`;
-
+function showWhisperToast(text){
+  const mount = document.getElementById('whisper-toast-mount');
+  mount.innerHTML='';
+  const div = document.createElement('div');
+  div.className='whisper-toast';
+  div.textContent=text;
+  mount.appendChild(div);
   setTimeout(()=>{
-    if(survived){
-      sfxCoin();
-      const gp=document.createElement('div');
-      gp.className='gold-popup';
-      gp.textContent=`+${goldGained}G`;
-      gp.style.left='50%';gp.style.top='55%';gp.style.transform='translateX(-50%)';
-      document.getElementById('game').appendChild(gp);
-      setTimeout(()=>gp.remove(),1200);
-
-      document.getElementById('battle-text').innerHTML=
-        `⚔️ <span style="color:#ff8888">${dmg}ダメージ</span>を受けた！<br>💰 <span style="color:#ffd700">${goldGained}G</span> を獲得！`;
-      document.getElementById('battle-gold').textContent=`${state.gold}G`;
-    }else{
-      sfxDeath();
-      document.getElementById('battle-text').innerHTML=
-        `⚔️ <span style="color:#ff4444">${dmg}ダメージ</span>を受けた！<br>💀 <span style="color:#ff4444">力尽きた…</span>`;
-    }
-    updateHpBar('battle-hp-bar','battle-hp-text');
-    document.getElementById('battle-continue-btn').style.display='inline-block';
-  },600);
+    div.style.transition='opacity .8s ease';
+    div.style.opacity='0';
+    setTimeout(()=>div.remove(),800);
+  }, 4000);
 }
 
-function afterBattle(){
-  const last=state.history[state.history.length-1];
-  if(!last.survived){
-    state.died=true;
-    showDeath();
-  }else{
-    state.floor++;
-    if(state.floor>=FLOORS.length){
-      showCashoutWin();
-    }else{
-      showFloor();
+function tryMove(dx,dy){
+  if(state.uiBusy) return;
+  const nx=player.x+dx, ny=player.y+dy;
+  if(nx<0||ny<0||nx>=MAP_W||ny>=MAP_H) return;
+  const t = map[ny][nx];
+  if(t.type===TILE.WALL){
+    // bump animation: small shake of map
+    const wrap = document.querySelector('.map-wrap');
+    wrap.style.transition='transform .08s';
+    wrap.style.transform=`translate(${dx*-3}px,${dy*-3}px)`;
+    setTimeout(()=>{wrap.style.transform=''},80);
+    return;
+  }
+  // Monster on tile -> initiate combat (don't move yet)
+  if(t.content && t.content.kind==='monster'){
+    initiateCombat(nx,ny);
+    return;
+  }
+  // Move player
+  player.x=nx; player.y=ny;
+  sfxStep();
+  // Step on tile actions
+  if(t.content && t.content.kind==='chest'){
+    openChest(nx,ny);
+  }
+  if(t.type===TILE.STAIRS_DOWN){
+    descendStairs();
+    return;
+  }
+  if(t.type===TILE.STAIRS_UP && state.floor>0){
+    // optional: just feedback message
+    setMsg('上り階段。「引き返す」ボタンで地上へ戻れる…');
+  }
+  renderMap();
+}
+
+// ============== TILE INTERACTIONS ==============
+function openChest(x,y){
+  const t = map[y][x];
+  const c = t.content;
+  sfxOpen();
+  if(c.gold){
+    state.gold += c.gold;
+    state.history[state.history.length-1].goldGained += c.gold;
+    setMsg(`📦 宝箱を開けた！ +${c.gold}G`,'gold-msg');
+    spawnGoldPopup(x,y,`+${c.gold}G`);
+  } else if(c.potion){
+    state.potions += c.potion;
+    setMsg(`📦 宝箱を開けた！ 回復薬 ×${c.potion} を手に入れた！`,'heal-msg');
+    spawnGoldPopup(x,y,`🧪 +${c.potion}`);
+  }
+  t.content = null;
+  updateHud();
+}
+
+function spawnGoldPopup(x,y,text){
+  const wrap = document.querySelector('.map-wrap');
+  const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+  if(!tileEl) return;
+  const r = tileEl.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  const popup = document.createElement('div');
+  popup.className='gold-popup';
+  popup.textContent=text;
+  popup.style.left=(r.left-wr.left+r.width/2)+'px';
+  popup.style.top=(r.top-wr.top)+'px';
+  popup.style.transform='translateX(-50%)';
+  wrap.appendChild(popup);
+  setTimeout(()=>popup.remove(),1100);
+}
+
+function descendStairs(){
+  sfxStairs();
+  // mark current floor as cleared
+  const h = state.history[state.history.length-1];
+  h.cleared=true;
+  if(state.floor+1>=FLOORS.length){
+    // descended into final floor — actually we descended FROM final floor.
+    // Wait: when floor 9 (魔王の間) is cleared and player steps on stairs-down, that's the win!
+    // But we set up boss on the final floor. Let me make stairs-down on the final floor be the "treasure" exit.
+  }
+  // Move to next floor
+  if(state.floor+1>=FLOORS.length){
+    // Already on final floor; stairs down = win
+    finalCashout();
+    return;
+  }
+  state.floor++;
+  enterFloor(state.floor);
+}
+
+// ============== COMBAT ==============
+function initiateCombat(mx,my){
+  const t = map[my][mx];
+  const mon = t.content.monster;
+  pendingCombat = {
+    monster: mon,
+    monsterHp: t.content.hp,
+    mx, my,
+    busy:false, ended:false,
+  };
+  document.getElementById('combat-floor').textContent=`第${state.floor+1}層 / ${FLOORS[state.floor].name}`;
+  const monEl = document.getElementById('combat-monster');
+  monEl.textContent = mon.e;
+  monEl.classList.remove('dying');
+  monEl.classList.remove('enter');
+  void monEl.offsetWidth;
+  monEl.classList.add('enter');
+  document.getElementById('combat-name').textContent = mon.n;
+  document.getElementById('combat-msg').textContent = `${mon.n} が現れた！`;
+
+  updateCombatUi();
+  document.getElementById('cact-attack').style.display='inline-block';
+  document.getElementById('cact-heal').style.display='inline-block';
+  document.getElementById('cact-flee').style.display='inline-block';
+  document.getElementById('cact-continue').style.display='none';
+  showScreen('combat-screen');
+}
+
+function updateCombatUi(){
+  const mon = pendingCombat.monster;
+  const mPct = Math.max(0,pendingCombat.monsterHp/mon.hp*100);
+  const mBar = document.getElementById('combat-mhp');
+  mBar.style.width=mPct+'%';
+  document.getElementById('combat-mhp-text').textContent=`${Math.max(0,pendingCombat.monsterHp)} / ${mon.hp}`;
+
+  const pPct = Math.max(0,state.hp/state.maxHp*100);
+  const pBar = document.getElementById('combat-php');
+  pBar.style.width=pPct+'%';
+  pBar.className = pPct>50?'healthy':pPct>25?'warning':'danger';
+  document.getElementById('combat-php-text').textContent=`${Math.max(0,state.hp)} / ${state.maxHp}`;
+  document.getElementById('cact-heal').disabled = state.potions<=0;
+}
+
+function combatAct(action){
+  if(!pendingCombat || pendingCombat.busy || pendingCombat.ended) return;
+  pendingCombat.busy=true;
+
+  const mon = pendingCombat.monster;
+  const setMsgC = (html)=>{document.getElementById('combat-msg').innerHTML=html};
+
+  if(action==='attack'){
+    // Player attacks first
+    const crit = Math.random()<.12;
+    let dmg = state.atk + Math.floor(Math.random()*5)-1;
+    if(crit) dmg = Math.floor(dmg*1.8);
+    dmg = Math.max(1,dmg);
+    pendingCombat.monsterHp = Math.max(0,pendingCombat.monsterHp-dmg);
+    if(crit){sfxCrit();setMsgC(`<span class="crit">⚔️ クリティカル！ ${dmg} ダメージ！</span>`)}
+    else {sfxHit();setMsgC(`⚔️ <span class="hit">${dmg}</span> のダメージを与えた！`)}
+    spawnCombatPopup(`-${dmg}`, '#ff4444', '40%');
+    shakeCombat();
+    updateCombatUi();
+
+    if(pendingCombat.monsterHp<=0){
+      // Win
+      sfxKill();
+      const monEl = document.getElementById('combat-monster');
+      setTimeout(()=>monEl.classList.add('dying'),200);
+      setTimeout(()=>{
+        const xpGold = mon.xp;
+        state.gold += xpGold;
+        state.history[state.history.length-1].monstersKilled++;
+        state.history[state.history.length-1].goldGained += xpGold;
+        setMsgC(`🎉 ${mon.n} を倒した！<br><span class="hit" style="color:#ffd700">+${xpGold}G</span> 獲得`);
+        // Remove monster from map
+        map[pendingCombat.my][pendingCombat.mx].content = null;
+        endCombat();
+      },700);
+      return;
+    }
+
+    // Monster attacks back
+    setTimeout(()=>{
+      monsterTurn();
+    },650);
+  }
+  else if(action==='heal'){
+    if(state.potions<=0){pendingCombat.busy=false;return}
+    state.potions--;
+    const heal = 35 + Math.floor(Math.random()*16);
+    const before = state.hp;
+    state.hp = Math.min(state.maxHp, state.hp+heal);
+    const actual = state.hp-before;
+    sfxHeal();
+    setMsgC(`🧪 回復薬を使った！ <span style="color:#88ee99">+${actual} HP</span>`);
+    spawnCombatPopup(`+${actual}`,'#88ee99','60%');
+    updateHud();
+    updateCombatUi();
+    setTimeout(()=>monsterTurn(),700);
+  }
+  else if(action==='flee'){
+    // 60% chance, lower for later floors
+    const fleeChance = Math.max(.25, .7 - state.floor*.05);
+    if(Math.random()<fleeChance){
+      sfxRetreat();
+      setMsgC(`🏃 うまく逃げた！`);
+      pendingCombat.ended=true;
+      pendingCombat.busy=false;
+      // Push player back one tile (toward where they came from? simplest: don't move into monster tile)
+      document.getElementById('cact-attack').style.display='none';
+      document.getElementById('cact-heal').style.display='none';
+      document.getElementById('cact-flee').style.display='none';
+      document.getElementById('cact-continue').style.display='block';
+    } else {
+      // Failed flee, monster gets a free hit
+      setMsgC(`<span class="miss">逃走失敗…</span>`);
+      sfxMiss();
+      setTimeout(()=>monsterTurn(true),600);
     }
   }
 }
 
-function retreat(){
+function monsterTurn(extra){
+  const mon = pendingCombat.monster;
+  // Miss chance
+  const miss = Math.random()<.08;
+  if(miss){
+    sfxMiss();
+    document.getElementById('combat-msg').innerHTML += `<br><span class="miss">${mon.n} の攻撃は外れた！</span>`;
+    pendingCombat.busy=false;
+    return;
+  }
+  let dmg = mon.atk + Math.floor(Math.random()*5)-1 - state.def;
+  dmg = Math.max(1, dmg);
+  state.hp = Math.max(0, state.hp-dmg);
+  state.hpSpent += dmg;
+  state.history[state.history.length-1].hpLost += dmg;
+  sfxHit();
+  document.getElementById('combat-msg').innerHTML += `<br>${mon.n} の攻撃！ <span class="hit">${dmg}</span> ダメージ`;
+  spawnCombatPopup(`-${dmg}`, '#ff4444', '70%');
+  shakeCombat();
+  updateCombatUi();
+  updateHud();
+
+  if(state.hp<=0){
+    sfxDeath();
+    pendingCombat.ended=true;
+    setTimeout(()=>{
+      state.died=true;
+      state.history[state.history.length-1].died=true;
+      showDeath();
+    }, 1100);
+    return;
+  }
+  pendingCombat.busy=false;
+}
+
+function spawnCombatPopup(text,color,topPct){
+  const wrap = document.getElementById('combat-screen');
+  const popup = document.createElement('div');
+  popup.className='dmg-popup';
+  popup.textContent=text;
+  popup.style.color=color;
+  popup.style.left='50%';
+  popup.style.top=topPct;
+  popup.style.transform='translateX(-50%)';
+  wrap.appendChild(popup);
+  setTimeout(()=>popup.remove(),1100);
+}
+
+function shakeCombat(){
+  const cs = document.getElementById('combat-screen');
+  cs.classList.add('shaking');
+  setTimeout(()=>cs.classList.remove('shaking'),360);
+}
+
+function endCombat(){
+  // monster defeated; show continue button
+  pendingCombat.ended=true;
+  pendingCombat.busy=false;
+  document.getElementById('cact-attack').style.display='none';
+  document.getElementById('cact-heal').style.display='none';
+  document.getElementById('cact-flee').style.display='none';
+  document.getElementById('cact-continue').style.display='block';
+}
+
+function afterCombat(){
+  if(!pendingCombat) return;
+  // Move player onto former monster tile if they killed it (ended without death)
+  if(pendingCombat.ended && state.hp>0){
+    // If monster gone, allow movement onto that tile
+    if(map[pendingCombat.my][pendingCombat.mx].content===null){
+      player.x = pendingCombat.mx;
+      player.y = pendingCombat.my;
+      // Check stairs down/up at new position
+      const t = map[player.y][player.x];
+      if(t.type===TILE.STAIRS_DOWN){
+        showScreen('dungeon-screen');
+        renderMap();
+        updateHud();
+        descendStairs();
+        return;
+      }
+    }
+  }
+  pendingCombat=null;
+  showScreen('dungeon-screen');
+  renderMap();
+  updateHud();
+}
+
+// ============== USE HEAL OUTSIDE COMBAT ==============
+function useHealPotion(){
+  if(state.potions<=0){setMsg('回復薬がない…','danger-msg');return}
+  if(state.hp>=state.maxHp){setMsg('HPは満タンだ','heal-msg');return}
+  state.potions--;
+  const heal = 35 + Math.floor(Math.random()*16);
+  const before = state.hp;
+  state.hp = Math.min(state.maxHp, state.hp+heal);
+  sfxHeal();
+  setMsg(`🧪 回復薬を使った！ +${state.hp-before} HP`,'heal-msg');
+  updateHud();
+}
+
+// ============== RETREAT ==============
+function retreatFromDungeon(){
+  if(state.floor===0){
+    // First floor — confirm
+    if(!confirm('まだ何も得ていません。本当に引き返しますか？')) return;
+  }
   sfxRetreat();
-  state.history.push({floor:state.floor,retreated:true});
+  state.history[state.history.length-1].retreated=true;
   showCashout();
 }
 
+// ============== END SCREENS ==============
 function showDeath(){
-  const floorNum=state.floor+1;
-  const goldLost=state.gold+state.history[state.history.length-1].goldGained||0;
-  let totalGoldBeforeDeath=0;
-  state.history.forEach(h=>{if(h.goldGained)totalGoldBeforeDeath+=h.goldGained});
-
-  document.getElementById('death-floor-text').textContent=`第${floorNum}層で力尽きた`;
+  const floorNum = state.floor+1;
+  let totalGoldBeforeDeath = state.gold;
+  document.getElementById('death-floor-text').textContent=`第${floorNum}層「${FLOORS[state.floor].name}」で力尽きた`;
   document.getElementById('death-gold-lost').textContent=`-${totalGoldBeforeDeath}G`;
-  document.getElementById('death-sunk-msg').innerHTML=
+  document.getElementById('death-sunk-msg').innerHTML =
     `${state.hpSpent}HPを犠牲にして得た${totalGoldBeforeDeath}Gが<br>すべて消えた…`;
 
-  const stats=loadStats();
-  stats.games++;stats.deaths++;
-  stats.totalGoldLost+=totalGoldBeforeDeath;
+  const stats = loadStats();
+  stats.games++; stats.deaths++;
+  stats.totalGoldLost += totalGoldBeforeDeath;
   stats.graves.push({floor:floorNum,gold:totalGoldBeforeDeath});
-  if(stats.graves.length>20)stats.graves.shift();
+  if(stats.graves.length>20) stats.graves.shift();
   saveStats(stats);
 
   showScreen('death-screen');
 }
 
 function showCashout(){
-  const floorNum=state.floor;
+  const floorNum = state.floor+1;
+  document.getElementById('cashout-icon').textContent='🚪';
+  document.getElementById('cashout-title').textContent='帰還成功！';
   document.getElementById('cashout-floor-text').textContent=`第${floorNum}層まで到達して引き返した`;
   document.getElementById('cashout-gold').textContent=`${state.gold}G`;
 
-  const totalGold=FLOORS.reduce((s,f)=>s+f.gold,0);
-  const pct=Math.round(state.gold/totalGold*100);
-
-  if(state.floor<=3){
+  if(state.floor<=2){
     document.getElementById('cashout-msg').innerHTML='堅実な判断。リスクを避けて確実に利益を確保した。';
-  }else if(state.floor<=5){
+  } else if(state.floor<=4){
     document.getElementById('cashout-msg').innerHTML='冷静な撤退。多くの冒険者はここで引き返せない。';
-  }else{
+  } else {
     document.getElementById('cashout-msg').innerHTML='危険な深さまで潜ったが、最後に理性が勝った。';
   }
 
-  const stats=loadStats();
-  stats.games++;stats.cashouts++;
-  stats.totalGoldEarned+=state.gold;
-  if(state.gold>stats.bestCashout)stats.bestCashout=state.gold;
+  const stats = loadStats();
+  stats.games++; stats.cashouts++;
+  stats.totalGoldEarned += state.gold;
+  if(state.gold>stats.bestCashout) stats.bestCashout=state.gold;
   saveStats(stats);
 
   showScreen('cashout-screen');
 }
 
-function showCashoutWin(){
-  document.getElementById('cashout-floor-text').textContent='全10層を制覇した！';
+function finalCashout(){
+  document.getElementById('cashout-icon').textContent='👑';
+  document.getElementById('cashout-title').textContent='伝説の財宝、入手！';
+  document.getElementById('cashout-floor-text').textContent='全10層を制覇した';
   document.getElementById('cashout-gold').textContent=`${state.gold}G`;
   document.getElementById('cashout-msg').innerHTML='信じられない…伝説の冒険者だ。<br>しかし、それは運が良かっただけかもしれない。';
 
-  const stats=loadStats();
-  stats.games++;stats.cashouts++;
-  stats.totalGoldEarned+=state.gold;
-  if(state.gold>stats.bestCashout)stats.bestCashout=state.gold;
+  const stats = loadStats();
+  stats.games++; stats.cashouts++;
+  stats.totalGoldEarned += state.gold;
+  if(state.gold>stats.bestCashout) stats.bestCashout=state.gold;
   saveStats(stats);
 
+  // Mark final floor as cleared
+  if(state.history.length){
+    state.history[state.history.length-1].cleared=true;
+  }
   showScreen('cashout-screen');
 }
 
+// ============== ANALYSIS ==============
 function showAnalysis(){
-  const jm=document.getElementById('journey-map');
+  // journey map: which floor cleared / death / retreat
+  const jm = document.getElementById('journey-map');
   let mapHtml='';
   for(let i=0;i<FLOORS.length;i++){
-    const h=state.history.find(h=>h.floor===i&&!h.retreated);
-    const retreated=state.history.find(h=>h.floor===i&&h.retreated);
-    if(i>0)mapHtml+='<span class="journey-arrow">→</span>';
-    if(h&&h.survived){
-      mapHtml+=`<div class="journey-node cleared" title="第${i+1}層: -${h.dmg}HP, +${h.goldGained}G">${i+1}</div>`;
-    }else if(h&&!h.survived){
-      mapHtml+=`<div class="journey-node death" title="第${i+1}層: 全滅">💀</div>`;
-    }else if(retreated){
-      mapHtml+=`<div class="journey-node cashout" title="第${i+1}層: 撤退">🚪</div>`;
-    }else{
+    const h = state.history.find(h=>h.floor===i);
+    if(i>0) mapHtml+='<span class="journey-arrow">→</span>';
+    if(h){
+      if(h.died){
+        mapHtml+=`<div class="journey-node death" title="第${i+1}層: 全滅">💀</div>`;
+      } else if(h.retreated){
+        mapHtml+=`<div class="journey-node cashout" title="第${i+1}層: 撤退">🚪</div>`;
+      } else if(h.cleared){
+        mapHtml+=`<div class="journey-node cleared" title="第${i+1}層: クリア">${i+1}</div>`;
+      } else {
+        mapHtml+=`<div class="journey-node skipped">${i+1}</div>`;
+      }
+    } else {
       mapHtml+=`<div class="journey-node skipped">${i+1}</div>`;
     }
   }
   jm.innerHTML=mapHtml;
 
-  const battled=state.history.filter(h=>!h.retreated);
-  const totalDmg=battled.reduce((s,h)=>s+(h.dmg||0),0);
-  const totalGold=battled.reduce((s,h)=>s+(h.goldGained||0),0);
-  const lastFloor=battled.length;
-
-  let summaryHtml=`到達: 第${lastFloor}層 | 総ダメージ: ${totalDmg} | `;
+  const visited = state.floor + 1;
+  const totalKills = state.history.reduce((s,h)=>s+(h.monstersKilled||0),0);
+  const totalHpLost = state.history.reduce((s,h)=>s+(h.hpLost||0),0);
+  let summaryHtml = `到達: 第${visited}層 / 倒した敵: ${totalKills}体 / 失ったHP: ${totalHpLost}<br>`;
   if(state.died){
-    summaryHtml+=`<span class="suboptimal-label">獲得: 0G (${totalGold}G失った)</span>`;
-  }else{
-    summaryHtml+=`<span style="color:#ffd700">獲得: ${state.gold}G</span>`;
+    const earned = state.history.reduce((s,h)=>s+(h.goldGained||0),0);
+    summaryHtml += `<span class="suboptimal-label">獲得: 0G (${earned}Gを失った)</span>`;
+  } else {
+    summaryHtml += `<span style="color:#ffd700">最終所持金: ${state.gold}G</span>`;
   }
   document.getElementById('journey-summary').innerHTML=summaryHtml;
 
-  const optFloor=calcOptimalCashout();
-  const optGold=FLOORS.slice(0,optFloor).reduce((s,f)=>s+f.gold,0);
-  let optHtml='';
+  // Optimal advice based on final state
+  const optFloor = calcOptimalCashout();
+  const cleared = state.history.find(h=>h.floor===FLOORS.length-1 && h.cleared);
+  let optHtml = '';
   if(state.died){
-    if(optFloor<=lastFloor){
-      const diff=optGold;
-      optHtml=`あなたの実際のHP推移から計算すると、<br><span class="optimal-label">第${optFloor}層での撤退が最適</span>でした。<br>最適プレイなら <span style="color:#ffd700">${optGold}G</span> を持ち帰れた。<br><br>サンクコストの罠により<br><span class="suboptimal-label">${diff}Gを失った</span>計算になります。`;
-    }else{
-      optHtml=`運が良ければもう少し進めたかもしれないが、<br>リスク管理の観点からは<br><span class="optimal-label">第${optFloor}層での撤退が最適</span>でした。`;
-    }
-  }else{
-    if(state.floor>=FLOORS.length){
-      optHtml=`全層クリア！<br>ただし成功は結果論。同じ選択を100回繰り返せば、<br>多くの場合は途中で全滅していたでしょう。<br><span class="optimal-label">期待値的には第${optFloor}層が最適</span>でした。`;
-    }else if(Math.abs(state.floor-optFloor)<=1){
-      optHtml=`<span class="optimal-label">ほぼ最適な撤退判断！</span><br>あなたは「もったいない」の罠に惑わされず、<br>冷静にリスクとリターンを見極めた。`;
-    }else if(state.floor<optFloor){
-      optHtml=`少し早めの撤退でしたが、安全マージンは大事。<br><span class="optimal-label">最適は第${optFloor}層付近</span>でしたが、<br>利益を確保できたのは立派です。`;
-    }else{
-      optHtml=`<span class="optimal-label">最適は第${optFloor}層付近</span>でした。<br>少しリスクを取りすぎましたが、<br>最終的に撤退できたのは良い判断です。`;
-    }
+    optHtml = `あなたは第${visited}層で力尽きた。<br><span class="optimal-label">期待値の観点では第${optFloor}層付近での撤退が最適</span>でした。<br><br>「もったいない」が判断を曇らせなければ、<br>もっと早く帰還できたはず。`;
+  } else if(cleared){
+    optHtml = `全層クリア！<br>ただし成功は結果論。同じ選択を100回繰り返せば、多くの場合は途中で全滅していたでしょう。<br><span class="optimal-label">期待値的には第${optFloor}層付近が安全圏</span>でした。`;
+  } else if(Math.abs(visited-optFloor)<=1){
+    optHtml = `<span class="optimal-label">ほぼ最適な撤退判断！</span><br>あなたは「もったいない」の罠に惑わされず、<br>冷静にリスクとリターンを見極めた。`;
+  } else if(visited<optFloor){
+    optHtml = `少し早めの撤退でしたが、安全マージンは大事。<br><span class="optimal-label">最適は第${optFloor}層付近</span>でしたが、<br>利益を確保できたのは立派です。`;
+  } else {
+    optHtml = `<span class="optimal-label">最適は第${optFloor}層付近</span>でした。<br>少しリスクを取りすぎましたが、<br>最終的に撤退できたのは良い判断です。`;
   }
   document.getElementById('optimal-text').innerHTML=optHtml;
 
+  // Tricks
   let tricksHtml='';
   TRICKS.forEach(t=>{
-    tricksHtml+=`<div class="trick-item">
-      <div class="trick-name">${t.icon} ${t.name}</div>
+    const used = state.tricksUsed.has(t.name);
+    tricksHtml += `<div class="trick-item" style="${used?'':'opacity:.55'}">
+      <div class="trick-name">${t.icon} ${t.name}${used?'':' <span style="font-weight:normal;color:#888">(今回未使用)</span>'}</div>
       <div class="trick-used">ゲーム内: ${t.used}</div>
       <div class="trick-explain">${t.explain}</div>
     </div>`;
@@ -705,18 +1420,18 @@ function showAnalysis(){
 }
 
 function calcOptimalCashout(){
+  // Simple expected-value sim
   let simHp=100;
   for(let i=0;i<FLOORS.length;i++){
-    const f=FLOORS[i];
-    const avgDmg=(f.minDmg+f.maxDmg)/2;
-    const survivalProb=Math.max(0,Math.min(1,(simHp-f.minDmg)/(f.maxDmg-f.minDmg)));
-    const accGold=FLOORS.slice(0,i).reduce((s,fl)=>s+fl.gold,0);
-    const evAdvance=survivalProb*f.gold-(1-survivalProb)*accGold;
-    if(evAdvance<0||survivalProb<0.6){
-      return i;
-    }
-    simHp-=avgDmg;
-    if(simHp<=0)return i;
+    const f = FLOORS[i];
+    // average damage from all monsters on floor
+    const avgMonHp = f.pool.reduce((s,m)=>s+m.hp,0)/f.pool.length;
+    const avgMonAtk = f.pool.reduce((s,m)=>s+m.atk,0)/f.pool.length;
+    const turns = Math.ceil(avgMonHp/8); // player atk ~8
+    const dmgPerMon = turns*Math.max(1,avgMonAtk-2);
+    const totalDmg = dmgPerMon * f.monsters * 0.85; // some mitigation
+    simHp -= totalDmg;
+    if(simHp<=20) return i+1;
   }
   return FLOORS.length;
 }
@@ -733,7 +1448,7 @@ function showTitleScreen(){
   if(stats.games>0){
     if(stats.graves.length>0){
       gDiv.style.display='block';
-      let gh='<div style="font-size:12px;color:#665577;margin-bottom:6px">⚰️ 過去の犠牲者</div>';
+      let gh='<div style="font-size:11px;color:#665577;margin-bottom:6px">⚰️ 過去の犠牲者</div>';
       stats.graves.slice(-8).forEach(g=>{
         gh+=`<span class="tombstone">第${g.floor}層 / ${g.gold}G喪失</span>`;
       });
@@ -751,18 +1466,16 @@ function showTitleScreen(){
 }
 
 function shareResult(){
-  const battled=state.history.filter(h=>!h.retreated);
-  const lastFloor=battled.length;
+  const visited = state.floor + 1;
+  const kills = state.history.reduce((s,h)=>s+(h.monstersKilled||0),0);
   let text=`🏰 もったいないダンジョン\n`;
   if(state.died){
-    const totalGold=battled.reduce((s,h)=>s+(h.goldGained||0),0);
-    text+=`💀 第${lastFloor}層で全滅… ${totalGold}Gを失った\n`;
+    text+=`💀 第${visited}層で全滅… 倒した敵 ${kills}体\n`;
   }else{
-    text+=`🚪 第${lastFloor}層で帰還！ ${state.gold}G獲得\n`;
+    text+=`🚪 第${visited}層で帰還！ ${state.gold}G獲得・倒した敵 ${kills}体\n`;
   }
   text+=`\nあなたは「もったいない」の罠から逃れられるか？\n`;
   text+=`https://pndshch.github.io/mottainai-dungeon/`;
-
   if(navigator.share){
     navigator.share({title:'もったいないダンジョン',text}).catch(()=>{});
   }else if(navigator.clipboard){
@@ -770,6 +1483,57 @@ function shareResult(){
   }
 }
 
+// ============== STATS PERSISTENCE ==============
+function loadStats(){
+  try{return JSON.parse(localStorage.getItem('mottainai_stats'))||{games:0,deaths:0,cashouts:0,totalGoldEarned:0,totalGoldLost:0,bestCashout:0,graves:[]};}
+  catch(e){return{games:0,deaths:0,cashouts:0,totalGoldEarned:0,totalGoldLost:0,bestCashout:0,graves:[]};}
+}
+function saveStats(s){try{localStorage.setItem('mottainai_stats',JSON.stringify(s))}catch(e){}}
+
+// ============== INPUT ==============
+document.addEventListener('keydown',(e)=>{
+  if(!document.getElementById('dungeon-screen').classList.contains('active')) return;
+  const k = e.key.toLowerCase();
+  if(k==='arrowup'||k==='w'){tryMove(0,-1);e.preventDefault()}
+  else if(k==='arrowdown'||k==='s'){tryMove(0,1);e.preventDefault()}
+  else if(k==='arrowleft'||k==='a'){tryMove(-1,0);e.preventDefault()}
+  else if(k==='arrowright'||k==='d'){tryMove(1,0);e.preventDefault()}
+  else if(k===' '||k==='.'){/* wait/look */e.preventDefault()}
+  else if(k==='h'){useHealPotion()}
+});
+
+document.querySelectorAll('.dpad-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const d = btn.dataset.dir;
+    if(d==='up') tryMove(0,-1);
+    else if(d==='down') tryMove(0,1);
+    else if(d==='left') tryMove(-1,0);
+    else if(d==='right') tryMove(1,0);
+    // wait: do nothing but could be used to pass turn
+  });
+});
+
+// Swipe support on map
+(function(){
+  let sx=0,sy=0,active=false;
+  const wrap = document.querySelector('.map-wrap');
+  if(!wrap) return;
+  wrap.addEventListener('touchstart',(e)=>{
+    if(e.touches.length>1) return;
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY; active=true;
+  },{passive:true});
+  wrap.addEventListener('touchend',(e)=>{
+    if(!active) return; active=false;
+    const t = e.changedTouches[0];
+    const dx=t.clientX-sx, dy=t.clientY-sy;
+    const ax=Math.abs(dx), ay=Math.abs(dy);
+    if(Math.max(ax,ay)<24) return;
+    if(ax>ay){tryMove(dx>0?1:-1,0)}
+    else {tryMove(0,dy>0?1:-1)}
+  });
+})();
+
+// ============== INIT ==============
 showTitleScreen();
 </script>
 </body>
